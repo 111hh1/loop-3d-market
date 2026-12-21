@@ -1,15 +1,15 @@
 import {identify,isDetail,exact,order} from './specimen.mjs'
 import {catalog} from './catalog.mjs?v=20'
-import {derive,sellerText} from './locate.mjs'
+import {derive,sellerText} from './locate.mjs?v=30'
 import {cats,types,zone} from './forms.mjs'
-import {viewer,asset} from './view.mjs?v=29'
+import {viewer,asset} from './view.mjs?v=30'
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],root=$('#root'),icons=()=>lucide.createIcons(),ico=n=>'<i data-lucide="'+n+'"></i>',esc=v=>String(v??'').replace(/[<>"'&]/g,k=>'&#'+k.charCodeAt(0)+';')
 let active=null,serial=0,tt,search='',state='',lastDraft=null,watch
 function toast(s){$('#toast').textContent=s;$('#toast').className='on';clearTimeout(tt);tt=setTimeout(()=>$('#toast').className='',3200)}
 function pop(inner){$('#inside').innerHTML=inner;$('#modal').showModal();icons()}
 $('#modal').onclick=e=>{if(e.target===$('#modal'))$('#modal').close()}
 function zoom(src){pop('<img class="large" src="'+src+'">')}
-import {api,studioFrame} from './store.mjs?v=29'
+import {api,studioFrame} from './store.mjs?v=30'
 const saved=()=>JSON.parse(localStorage.getItem('saved')||'[]')
 function like(id){let l=saved(),is=l.includes(id);localStorage.setItem('saved',JSON.stringify(is?l.filter(v=>v!==id):l.concat(id)));toast(is?'取消收藏':'已收藏');return !is}
 function go(hash){if(location.hash===hash)route();else location.hash=hash}
@@ -146,7 +146,7 @@ async function sell(token){
  $('#marks').innerHTML=d.flaws.map((f,i)=>`<div class="mark ${selected===i?'focus':''}"><div class="row"><b>${i+1}</b><select data-zone="${i}">${f.auto?'<option selected disabled>'+esc(f.part)+'</option>':''}${options(zone,f.auto?'':zone[f.zone])}</select><button data-pin="${i}" class="link">${ico('map-pin')}${f.auto?'调整位置':f.point?'已定位':'选点'}</button><button data-del="${i}" title="移除">${ico('trash-2')}</button></div>
  <div class="flex"><input data-text="${i}" placeholder="例如：边角有轻微掉漆" maxlength="150" value="${esc(f.text)}"><label class="pic">${f.pic?'<img src="'+f.pic+'">':ico('image-plus')+'附图'}<input type="file" hidden accept="image/*" data-pic="${i}"></label>${f.pic?'<button data-clear="'+i+'">移除图</button>':''}</div>
  ${d.details.length?'<select class="matchChoice" aria-label="匹配特写" data-match="'+i+'"><option value="">不附图</option>'+d.details.map((v,k)=>'<option value="'+k+'" '+(f.pic===v?'selected':'')+'>'+(f.pic===v&&!f.customPic?'已自动匹配 · ':'')+'特写 '+(k+1)+'</option>').join('')+'</select>':''}</div>`).join('')
- $('#tip').textContent=selected>=0&&active?'在模型上轻点第 '+(selected+1)+' 处损耗，拖动可旋转。点击「已定位」结束。':'在描述中写明部件和使用痕迹，系统会自动定位并匹配特写。'
+ $('#tip').textContent=selected>=0&&active?'在模型上轻点第 '+(selected+1)+' 处损耗，拖动可旋转。点击「已定位」结束。':'描述可以包含缺失、磨损、破损、变形等情况。系统提取部件与位置，生成待核对标注并匹配特写。'
  $$('[data-zone]').forEach(n=>n.onchange=()=>{let f=d.flaws[n.dataset.zone];f.zone=zone.indexOf(n.value);f.auto=false;f.moved=true;f.part=n.value;delete f.point;delete f.normal;marks();active?.focus(+n.dataset.zone)})
  $$('[data-text]').forEach(n=>n.oninput=()=>{d.flaws[n.dataset.text].text=n.value;d.flaws[n.dataset.text].edited=true;active?.set(d.flaws)})
  $$('[data-pin]').forEach(n=>n.onclick=()=>{if(!active)return toast('请先生成三维模型');selected=selected===+n.dataset.pin?-1:+n.dataset.pin;marks();if(selected>=0){active.focus(selected);toast('请在模型上点击损耗位置');$('.stage').scrollIntoView({block:'center',behavior:'smooth'})}})
@@ -154,13 +154,14 @@ async function sell(token){
  $$('[data-pic]').forEach(n=>n.onchange=async()=>{try{if(n.files[0]){d.flaws[n.dataset.pic].pic=await shrink(n.files[0]);d.flaws[n.dataset.pic].customPic=true;marks()}}catch(e){toast(e.message)}})
  $$('[data-match]').forEach(n=>n.onchange=()=>{let f=d.flaws[n.dataset.match];f.pic=n.value===''?null:d.details[+n.value];f.customPic=true;marks()})
  $$('[data-clear]').forEach(n=>n.onclick=()=>{delete d.flaws[n.dataset.clear].pic;d.flaws[n.dataset.clear].customPic=true;marks()})
- if(model?.specimen&&selected<0)$('#tip').textContent='请核对标注和实拍，点「调整位置」可重新选点。'
+ if(model?.specimen&&selected<0)$('#tip').textContent='请核对自动识别的卖家描述与实拍，点「调整位置」可重新选点。'
  active?.set(d.flaws);details();icons()
  }
  function syncMarks(){
  const prior=d.flaws,manual=prior.filter(f=>!f.key)
  let type=model?.type||(/手机|iphone/i.test(d.title)?'phone':/相机|单反|微单/.test(d.title)?'camera':'custom')
- let queue=(model?.specimen?model.evidence:derive(sellerText(d),type,model?.vision)).filter(f=>!d.ignored.includes(f.key)&&!manual.some(m=>m.text===f.text))
+ const parsed=derive(sellerText(d),type,model?.vision)
+ let queue=(model?.specimen?[...model.evidence,...parsed.filter(f=>!model.evidence.some(e=>e.part.includes(f.part)&&(f.damageKind==='missing'?/缺失|脱落/.test(e.text):f.damageKind==='wear'?/磨损/.test(e.text):e.text.includes(f.text))))]:parsed).filter(f=>!d.ignored.includes(f.key)&&!manual.some(m=>m.text===f.text))
  d.flaws=manual.concat(queue.map(f=>{
  const old=prior.find(v=>v.key===f.key),found=model?.anchors?.find(v=>v.key===f.key)
  const next={...f,auto:true,pic:f.image!=null?d.details[f.image]:null}
