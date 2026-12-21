@@ -3,11 +3,11 @@ import {hardware} from './showroom.mjs?v=20'
 import {project} from './locate.mjs'
 import * as T from 'three'
 import {OrbitControls} from './vendor/OrbitControls.js'
-import {asset} from './store.mjs?v=28'
+import {asset} from './store.mjs?v=29'
 export {asset}
 const V=(...v)=>new T.Vector3(...v)
 export async function viewer(el,d,onTap,onPick){
- if(d.specimen==='M650')return (await import('./mouse-view.mjs?v=28')).mouseViewer(el,d,onTap,onPick)
+ if(d.specimen==='M650')return (await import('./mouse-view.mjs?v=29')).mouseViewer(el,d,onTap,onPick)
  const gfx=document.createElement('canvas'), gl=gfx.getContext('webgl2',{alpha:true,antialias:true})
  let buf=await fetch(asset(d.id)).then(r=>r.arrayBuffer()),len=new DataView(buf).getUint32(12,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len))),off=28+len
  const range=i=>{let v=meta.bufferViews[i];return new Float32Array(buf,off+v.byteOffset,v.byteLength/4)}

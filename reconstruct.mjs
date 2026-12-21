@@ -2,7 +2,7 @@ import {darkOptics} from './optics.mjs'
 // Single-view reconstruction. Coordinates in the foreground crop run from 0 to 1.
 const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h))
 const median=a=>a.sort((x,y)=>x-y)[a.length>>1]
-export function reconstruct(a,dims,profile,type,manual,side){
+export function reconstruct(a,dims,profile,type,manual,side,singleView=false){
  const [W,H,D]=dims, P=[],F=[],uv=[],U=[]
  function vertex(x,y,z,u,v){
   U.push([(.008+.984*clamp(u))/3,(.008+.984*clamp(v))/2])
@@ -47,15 +47,21 @@ export function reconstruct(a,dims,profile,type,manual,side){
    const sideRadius=side?filter(t=>side.radii[Math.round(clamp(t)*(side.B-side.T))],q,1.8):r
    let bevel=1-.042*Math.pow(1-Math.min(1,Math.min(t,1-t)*46),2)
    for(let i=0;i<segments;i++){
-    let angle=2*Math.PI*i/segments,x=Math.sin(angle),z=Math.cos(angle)
+    let angle=2*Math.PI*i/segments-(singleView?Math.PI:0),x=Math.sin(angle),z=Math.cos(angle)
     let u=c+.48*r*(z>=0?x:Math.sign(x)*(.98+.02*Math.abs(x)))
     if(z<0)u=c+.46*r*Math.sign(x||1)
+    if(singleView)u=i/segments
     ring.push(vertex((c-.5+x*r*bevel*.5)*W,(.5-t)*H,z*sideRadius*bevel*.5*D,u,q))
    }
    if(prev){
     join(prev,ring)
-    const offset=uv.length-2*segments+segments-2, edge=(.008+.984*clamp(c+.46*r))/3
-    for(const tri of uv.slice(offset,offset+4))for(let k=0;k<6;k+=2)tri[k]=edge
+    if(singleView){
+     // UV seam is behind the object, both ends of the inferred rear texture use the same row colour.
+     for(const tri of uv.slice(-2))for(let k=0;k<6;k+=2)if(tri[k]<.02/3)tri[k]=.992/3
+    }else{
+     const offset=uv.length-2*segments+segments-2, edge=(.008+.984*clamp(c+.46*r))/3
+     for(const tri of uv.slice(offset,offset+4))for(let k=0;k<6;k+=2)tri[k]=edge
+    }
    }
    if(!j||j===steps){
     ring=ring.map(i=>vertex(...P[i],c,q));let pole=vertex((c-.5)*W,(.5-t)*H,0,c,q)

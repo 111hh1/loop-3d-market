@@ -1,4 +1,4 @@
-import {reconstruct} from './reconstruct.mjs?v=27'
+import {reconstruct} from './reconstruct.mjs?v=29'
 import {evidence} from './evidence.mjs'
 import {derive,project,sellerText} from './locate.mjs'
 
@@ -95,7 +95,7 @@ export async function inspect(d,folder){
  if(profile&&!side&&!top&&basis!=='卖家尺寸'){depth=front;basis='旋转轮廓估算'}
  trace('参考与比例',{model:d.model,classes,references,basis,profile})
  const max=Math.max(front,1,depth),dims=[front,1,depth].map(v=>Math.max(v/max*3.4,.09))
- const adjusted=dims.slice(),result=reconstruct(a,adjusted,profile,type,basis==='卖家尺寸'||!!side||!!top,side)
+ const adjusted=dims.slice(),result=reconstruct(a,adjusted,profile,type,basis==='卖家尺寸'||!!side||!!top,side,usable.length===1)
  if(result)dims.splice(0,3,...adjusted)
  const [W,H,D]=dims
  let count=usable.length,proj=(i,x,y,z)=>[[x,-y],[-x,-y],[z,-y],[-z,-y],[x,z],[x,-z]][i]
@@ -129,10 +129,18 @@ export async function inspect(d,folder){
  const tile=768,aw=tile*3,ah=tile*2,atlas=new Uint8ClampedArray(aw*ah*4).fill(255),base=a.avg.map(v=>Math.round(v*.97))
  for(let i=0;i<6;i++){
  const p=usable.find(t=>t.i===i),offset=(i%3)*tile+Math.floor(i/3)*aw*tile
+ const wrap=profile&&usable.length===1&&i===0
+ // Single-view axial object: observed front texture blends continuously to an inferred neutral rear.
+ const rowColour=wrap?Array.from({length:tile},(_,y)=>{
+  const row=limit(Math.round(y/(tile-1)*(p.B-p.T)),0,p.B-p.T),v=p.T+row+.5, c=(p.L+p.R+1)/2+(p.centers[row]||0)*(p.R-p.L+1)/2, r=(p.radii[row]||.01)*(p.R-p.L+1)/2, channels=[[],[],[]];
+  for(let n=-6;n<=6;n++){const u=limit(c+n*r/12,p.L+.5,p.R+.5), j=4*(limit(Math.floor(v/N*p.img.height),0,p.img.height-1)*p.img.width+limit(Math.floor(u/N*p.img.width),0,p.img.width-1));for(let c=0;c<3;c++)channels[c].push(p.img.data[j+c]);}
+  return channels.map(values=>values.sort((a,b)=>a-b)[6]);
+ }):null;
  for(let y=0;y<tile;y++)for(let x=0;x<tile;x++){
  let j=(offset+x+y*aw)*4,src=-1
  if(p){
- let u=(p.L+.5+x/(tile-1)*(p.R-p.L)),v=p.T+.5+y/(tile-1)*(p.B-p.T)
+ let u=(p.L+.5+x/(tile-1)*(p.R-p.L)),v=p.T+.5+y/(tile-1)*(p.B-p.T),weight=1
+ if(wrap){let angle=(x/(tile-1)-.5)*Math.PI*2,row=limit(Math.floor(v)-p.T,0,p.B-p.T),c=(p.L+p.R+1)/2+(p.centers[row]||0)*(p.R-p.L+1)/2,r=(p.radii[row]||.01)*(p.R-p.L+1)/2;u=limit(c+Math.sin(angle)*r*.90,p.L+.5,p.R+.5);let q=limit(Math.cos(angle)/.68,0,1);weight=q*q*(3-2*q);if(weight===0){for(let c=0;c<3;c++)atlas[j+c]=rowColour[y][c];continue}}
  if(p.mask[Math.floor(v)*N+Math.floor(u)]){
   const {width:w,height:h,data}=p.img
   const X=limit(u/N*w-.5,0,w-1.001),Y=limit(v/N*h-.5,0,h-1.001)
@@ -145,14 +153,15 @@ export async function inspect(d,folder){
     const blur=(data[q-8]+data[q+8]+data[q-2*row]+data[q+2*row])*.25
     col+=limit((col-blur)*.32,-14,14)
    }
-   atlas[j+c]=(col-100)*1.045+100
+   atlas[j+c]=wrap?weight*col+(1-weight)*rowColour[y][c]:(col-100)*1.045+100
   }
   continue
  }
  }
- for(let c=0;c<3;c++)atlas[j+c]=src<0?base[c]:p.img.data[src+c]
+ for(let c=0;c<3;c++)atlas[j+c]=wrap?rowColour[y][c]:src<0?base[c]:p.img.data[src+c]
  }
  }
+ if(profile&&usable.length===1)trace('单视图圆形轮廓贴图连续过渡',{observed:'正面',unobserved:'按正面行中值估计背面颜色，不复制标识或磨损'})
  let tex=await encode(atlas,aw,ah,.966)
  // Use a measured side profile to limit the shell without flattening the optical assembly.
  if(result&&side&&!profile){
