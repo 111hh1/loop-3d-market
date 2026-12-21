@@ -2,13 +2,13 @@ import {darkOptics} from './optics.mjs'
 // Single-view reconstruction. Coordinates in the foreground crop run from 0 to 1.
 const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h))
 const median=a=>a.sort((x,y)=>x-y)[a.length>>1]
-export function reconstruct(a,dims,profile,type,manual,side,singleView=false){
+export function reconstruct(a,dims,profile,type,manual,side,singleView=false,profileFinish=1){
  const [W,H,D]=dims, P=[],F=[],uv=[],U=[]
  function vertex(x,y,z,u,v){
   U.push([(.008+.984*clamp(u))/3,(.008+.984*clamp(v))/2])
   return P.push([x,y,z])-1
  }
- let finish=profile?1:0
+ let finish=profile?profileFinish:0
  F.finishes=[]
  function face(...f){if(F.finishes.at(-1)?.[1]!==finish)F.finishes.push([F.length*3,finish]);F.push(f);uv.push(f.flatMap(i=>U[i]))}
  function join(lo,hi){

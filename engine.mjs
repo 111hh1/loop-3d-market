@@ -1,4 +1,4 @@
-import {reconstruct} from './reconstruct.mjs?v=29'
+import {reconstruct} from './reconstruct.mjs?v=31'
 import {evidence} from './evidence.mjs'
 import {derive,project,sellerText} from './locate.mjs?v=30'
 
@@ -95,7 +95,20 @@ export async function inspect(d,folder){
  if(profile&&!side&&!top&&basis!=='卖家尺寸'){depth=front;basis='旋转轮廓估算'}
  trace('参考与比例',{model:d.model,classes,references,basis,profile})
  const max=Math.max(front,1,depth),dims=[front,1,depth].map(v=>Math.max(v/max*3.4,.09))
- const adjusted=dims.slice(),result=reconstruct(a,adjusted,profile,type,basis==='卖家尺寸'||!!side||!!top,side,usable.length===1)
+ // Roughness choice is inferred from appearance and explicit seller text; a single photo cannot measure absolute PBR values.
+ let profileFinish=1
+ if(profile){
+  const materialText=[d.title,d.model,d.desc].filter(Boolean).join(' '),ys=[];
+  for(let row=Math.round(a.T+.20*(a.B-a.T));row<=Math.round(a.T+.80*(a.B-a.T));row+=2){
+   const rid=row-a.T,c=(a.L+a.R+1)/2+(a.centers[rid]||0)*(a.R-a.L+1)/2,r=(a.radii[rid]||.01)*(a.R-a.L+1)/2;
+   for(let x=Math.round(c-r*.62);x<=Math.round(c+r*.62);x+=2){if(!a.mask[row*N+x])continue;const ix=limit(Math.floor(x/N*a.img.width),0,a.img.width-1),iy=limit(Math.floor(row/N*a.img.height),0,a.img.height-1),i=4*(iy*a.img.width+ix);ys.push(.2126*a.img.data[i]+.7152*a.img.data[i+1]+.0722*a.img.data[i+2]);}
+  }
+  ys.sort((a,b)=>a-b);const quantile=q=>ys[Math.min(ys.length-1,Math.floor(q*ys.length))]??0,median=quantile(.5),peak=quantile(.985),contrast=peak-median;
+  const explicitMatte=/磨砂|哑光|亚光|雾面|细砂|喷砂|粉末涂层|matte|satin|frosted|soft.touch/i.test(materialText),explicitGloss=/亮面|镜面|抛光|高光涂层|光面|glossy|polished|chrome/i.test(materialText);
+  profileFinish=explicitMatte||(!explicitGloss&&contrast<Math.max(31,median*.50))?4:1;
+  trace('表面反光分析',{estimatedFinish:profileFinish===4?'哑光/磨砂涂层':'有光泽涂层',medianLuma:Math.round(median),peakLuma:Math.round(peak),explicitMatte,explicitGloss,basis:'照片反光和卖家描述的近似推断，非实测PBR'});
+ }
+ const adjusted=dims.slice(),result=reconstruct(a,adjusted,profile,type,basis==='卖家尺寸'||!!side||!!top,side,usable.length===1,profileFinish)
  if(result)dims.splice(0,3,...adjusted)
  const [W,H,D]=dims
  let count=usable.length,proj=(i,x,y,z)=>[[x,-y],[-x,-y],[z,-y],[-z,-y],[x,z],[x,-z]][i]

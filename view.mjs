@@ -3,11 +3,11 @@ import {hardware} from './showroom.mjs?v=20'
 import {project} from './locate.mjs?v=30'
 import * as T from 'three'
 import {OrbitControls} from './vendor/OrbitControls.js'
-import {asset} from './store.mjs?v=30'
+import {asset} from './store.mjs?v=31'
 export {asset}
 const V=(...v)=>new T.Vector3(...v)
 export async function viewer(el,d,onTap,onPick){
- if(d.specimen==='M650')return (await import('./mouse-view.mjs?v=30')).mouseViewer(el,d,onTap,onPick)
+ if(d.specimen==='M650')return (await import('./mouse-view.mjs?v=31')).mouseViewer(el,d,onTap,onPick)
  const gfx=document.createElement('canvas'), gl=gfx.getContext('webgl2',{alpha:true,antialias:true})
  let buf=await fetch(asset(d.id)).then(r=>r.arrayBuffer()),len=new DataView(buf).getUint32(12,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len))),off=28+len
  const range=i=>{let v=meta.bufferViews[i];return new Float32Array(buf,off+v.byteOffset,v.byteLength/4)}
@@ -27,23 +27,25 @@ export async function viewer(el,d,onTap,onPick){
    shader.vertexShader='attribute float finishId; varying float coating;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n coating=finishId;')
    shader.fragmentShader='varying float coating;\n'+shader.fragmentShader
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      float glassMask=step(2.5,coating);
-      float barrelMask=step(1.5,coating)-glassMask;
+      float matteMask=step(3.5,coating);
+      float glassMask=step(2.5,coating)-matteMask;
+      float barrelMask=step(1.5,coating)-step(2.5,coating);
       float enamelMask=step(.5,coating)-step(1.5,coating);
       float brightness=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
       roughnessFactor=mix(.59,.435,smoothstep(.04,.75,brightness));
       roughnessFactor=mix(roughnessFactor,.385,enamelMask);
       roughnessFactor=mix(roughnessFactor,.365,barrelMask);
       roughnessFactor=mix(roughnessFactor,.155,glassMask);
+      roughnessFactor=mix(roughnessFactor,.86,matteMask);
       // Compress baked highlights on curved glossy surfaces before relighting.
       float sheenMask=glassMask*.38+barrelMask*.43+enamelMask*.18;
       diffuseColor.rgb/=1.+sheenMask*brightness*2.35;
       diffuseColor.rgb*=1.0+.125*smoothstep(.23,.8,brightness)-.27*barrelMask;
     `)
     .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
-      material.clearcoat=.043+.17*enamelMask+.41*glassMask;
+      material.clearcoat=(.043+.17*enamelMask+.41*glassMask)*(1.-matteMask);
       material.clearcoatRoughness=.34-.18*enamelMask-.26*glassMask;
-      material.specularColor*=.61+.28*enamelMask+.12*barrelMask+.39*glassMask;
+      material.specularColor*=mix(.61+.28*enamelMask+.12*barrelMask+.39*glassMask,.36,matteMask);
     `)
     .replace('#include <opaque_fragment>',`
       vec3 eyeRay=normalize(vViewPosition);
