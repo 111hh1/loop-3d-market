@@ -2,7 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from './vendor/OrbitControls.js'
 import {hardware} from './showroom.mjs?v=20'
 import {footprint} from './light.mjs?v=20'
-import {asset} from './store.mjs?v=27'
+import {asset} from './store.mjs?v=28'
 const V=(...a)=>new T.Vector3(...a)
 const dirs=[[-.84,1.15,.7],[0,1,.002],[-1,.1,.01],[1,.09,.01],[0,.13,-1],[0,.12,1],[0,-1,-.002]]
 // Reader for the specific uncompressed, indexed GLB exported by pack.cjs.

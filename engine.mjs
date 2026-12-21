@@ -22,7 +22,7 @@ async function classify(img,s){
  let scores=Array.from((await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',values,[1,3,224,224])}))[sess.outputNames[0]].data)
  return scores.map((v,i)=>[labels[i],v]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(a=>a[0])
 }
-const checks={headset:/头戴|耳机|head(phone|set)|earphone|airpods max/i,game:/掌机|switch|游戏机|gamepad|steam deck/i,camera:/相机|微单|单反|camera|polaroid|拍立得|x100/i,laptop:/笔记本|macbook|laptop|notebook computer/i,phone:/手机|iphone|phone|pixel|cellular|galaxy|华为.*mate/i,case:/行李箱|拉杆箱|登机箱|suitcase|luggage/i,speaker:/音响|音箱|收音机|loudspeaker|speaker|radio/i,bottle:/水杯|水瓶|保温杯|瓶子|bottle|thermos|jug|tumbler|water cup|mug/i,bag:/包包|手提包|旅行包|handbag|purse|backpack|shopping bag/i}
+const checks={headset:/头戴|耳机|head(phone|set)|earphone|airpods max/i,game:/掌机|switch|游戏机|gamepad|steam deck/i,camera:/相机|微单|单反|camera|polaroid|拍立得|x100/i,laptop:/笔记本|macbook|laptop|notebook computer/i,phone:/手机|iphone|phone|pixel|cellular|galaxy|华为.*mate/i,case:/行李箱|拉杆箱|登机箱|suitcase|luggage/i,speaker:/音响|音箱|收音机|loudspeaker|speaker|radio/i,bottle:/随行杯|保温杯|保冷杯|水杯|水瓶|饮水瓶|运动水壶|保温壶|杯壶|杯子|瓶子|罐头|饮料罐|易拉罐|bottle|thermos|flask|canteen|jug|tumbler|water cup|mug|beverage can|soup can/i,bag:/包包|手提包|旅行包|handbag|purse|backpack|shopping bag/i}
 const match=(v)=>Object.keys(checks).find(t=>checks[t].test(v))
 async function refs(q){
  const key=String(q||'').trim().replace(/\s+/g,' ').slice(0,70)

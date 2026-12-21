@@ -28,7 +28,7 @@ async function write(values){
 }
 function model(data){
  return new Promise((resolve,reject)=>{
- const w=new Worker(new URL('./worker.mjs?v=27',import.meta.url),{type:'module'})
+ const w=new Worker(new URL('./worker.mjs?v=28',import.meta.url),{type:'module'})
  const timer=setTimeout(()=>finish({error:'加载超时，请检查网络后重试'}),180000)
  function finish(v){clearTimeout(timer);w.terminate();v.error?reject(Error(v.error)):resolve(v)}
  w.onmessage=e=>finish(e.data)

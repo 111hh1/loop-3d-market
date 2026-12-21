@@ -2,14 +2,14 @@ import {identify,isDetail,exact,order} from './specimen.mjs'
 import {catalog} from './catalog.mjs?v=20'
 import {derive,sellerText} from './locate.mjs'
 import {cats,types,zone} from './forms.mjs'
-import {viewer,asset} from './view.mjs?v=27'
+import {viewer,asset} from './view.mjs?v=28'
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],root=$('#root'),icons=()=>lucide.createIcons(),ico=n=>'<i data-lucide="'+n+'"></i>',esc=v=>String(v??'').replace(/[<>"'&]/g,k=>'&#'+k.charCodeAt(0)+';')
 let active=null,serial=0,tt,search='',state='',lastDraft=null,watch
 function toast(s){$('#toast').textContent=s;$('#toast').className='on';clearTimeout(tt);tt=setTimeout(()=>$('#toast').className='',3200)}
 function pop(inner){$('#inside').innerHTML=inner;$('#modal').showModal();icons()}
 $('#modal').onclick=e=>{if(e.target===$('#modal'))$('#modal').close()}
 function zoom(src){pop('<img class="large" src="'+src+'">')}
-import {api,studioFrame} from './store.mjs?v=27'
+import {api,studioFrame} from './store.mjs?v=28'
 const saved=()=>JSON.parse(localStorage.getItem('saved')||'[]')
 function like(id){let l=saved(),is=l.includes(id);localStorage.setItem('saved',JSON.stringify(is?l.filter(v=>v!==id):l.concat(id)));toast(is?'取消收藏':'已收藏');return !is}
 function go(hash){if(location.hash===hash)route();else location.hash=hash}
