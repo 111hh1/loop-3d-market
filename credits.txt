@@ -1,0 +1,44 @@
+
+The MIT License (MIT)
+
+Copyright (c) 2013 Mikola Lysenko
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+包括 [U²-Net](https://github.com/xuebinqin/U-2-Net)、[rembg 模型发布页](https://github.com/danielgatis/rembg/releases)、[ONNX Model Zoo](https://github.com/onnx/models)、[ImageNet 类别](https://github.com/pytorch/hub/blob/master/imagenet_classes.txt)、[ONNX Runtime](https://github.com/microsoft/onnxruntime)、[Three.js](https://threejs.org/)、[Lucide](https://lucide.dev/) 和 npm 包 isosurface、jpeg-js、pngjs。
+
+
+
+## 首页商品图来源
+
+照片来自 Unsplash，按 public/catalog 中的文件编号列出。
+
+- [0.jpg](https://images.unsplash.com/photo-1505740420928-5e560c06d30e)
+- [1.jpg](https://images.unsplash.com/photo-1516035069371-29a1b244cc32)
+- [2.jpg](https://images.unsplash.com/photo-1542291026-7eec264c27ff)
+- [3.jpg](https://images.unsplash.com/photo-1523275335684-37898b6baf30)
+- [4.jpg](https://images.unsplash.com/photo-1517336714731-489689fd1ca8)
+- [5.jpg](https://images.unsplash.com/photo-1602143407151-7111542de6e8)
+- [6.jpg](https://images.unsplash.com/photo-1548036328-c9fa89d128fa)
+- [7.jpg](https://images.unsplash.com/photo-1587202372775-e229f172b9d7)
+- [8.jpg](https://images.unsplash.com/photo-1606813907291-d86efa9b94db)
+- [9.jpg](https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f)
+- [10.jpg](https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1)
+- [11.jpg](https://images.unsplash.com/photo-1546435770-a3e426bf472b)
+
