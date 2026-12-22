@@ -51,14 +51,17 @@ export function hardware(canvas,gl,scene,one=false){
  },dispose:()=>{env.dispose();key.shadow.dispose();r.dispose();r.forceContextLoss()}}
 }
 export async function showroom(el,d,select,clear){
- const [response,bake]=await Promise.all([fetch('./models/'+d.num+'.pbr'+(d.num===9?'?v=20':'')),
-  fetch('./finish/'+d.num+'.ao?v=20').then(async r=>r.ok?new Uint8Array(await r.arrayBuffer()):null).catch(()=>null)])
- if(!response.ok)throw Error('模型暂时未加载')
- const buf=await response.arrayBuffer()
- if(!el.isConnected)return
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
- const obj=await readModel(buf,!!gl,d.num,bake)
- if(!el.isConnected)return
+ const oldModel=async()=>{
+  const [response,bake]=await Promise.all([fetch('./models/'+d.num+'.pbr'+(d.num===9?'?v=20':'')),
+   fetch('./finish/'+d.num+'.ao?v=20').then(async r=>r.ok?new Uint8Array(await r.arrayBuffer()):null).catch(()=>null)])
+  if(!response.ok)throw Error('模型暂时未加载')
+  return readModel(await response.arrayBuffer(),!!gl,d.num,bake)
+ }
+ let updated=d.num===8&&!!gl
+ const obj=updated?await (await import('./console-detail.mjs?v=1')).consoleModel().catch(()=>{updated=false;return oldModel()}):await oldModel()
+ const disposeModel=()=>{for(const m of obj.children){for(const t of [m.material.map,m.material.roughnessMap,m.material.bumpMap])t?.dispose();m.material.dispose();m.geometry.dispose()}}
+ if(!el.isConnected){disposeModel();return}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(d.num===9?21:30,1,.02,100)
  scene.add(obj)
  const bounds=new T.Box3().setFromObject(obj),origin=bounds.getCenter(vec()),size=bounds.getSize(vec())
@@ -78,6 +81,12 @@ export async function showroom(el,d,select,clear){
  const dirs={home:d.home,front:[0,.03,1],side:[1,.08,.015],back:[0,.06,-1],base:[0,-1,.02]}
  const pts=d.flaws.map((m,i)=>{
  const pt=fromArray(m.point),n=fromArray(m.normal),button=document.createElement('button')
+ // Preserve the listing's annotation and project its anchor onto the same surface.
+ if(updated){
+  const ray=new T.Raycaster(pt.clone().addScaledVector(n,1.4),n.clone().negate(),.01,2.1)
+  const hit=ray.intersectObjects(body,false)[0]
+  if(hit)pt.copy(hit.point)
+ }
  button.className='hot';button.textContent=i+1;button.title=m.part+' · '+m.text;button.setAttribute('aria-label','查看'+m.part+'的使用痕迹')
  button.onclick=()=>{focus(i);select(i)};layer.append(button)
  const line=document.createElementNS(overlay.namespaceURI,'path');overlay.append(line)
@@ -185,7 +194,7 @@ export async function showroom(el,d,select,clear){
  fit();request()
  return {focus,home:()=>overview(),stop,dispose(){
  dead=true;stop();cancelAnimationFrame(raf);ro.disconnect();ctrl.dispose()
- for(let m of obj.children){for(const t of [m.material.map,m.material.roughnessMap,m.material.bumpMap])t?.dispose();m.material.dispose();m.geometry.dispose()}
+ disposeModel()
  renderer.dispose()
  }}
 }

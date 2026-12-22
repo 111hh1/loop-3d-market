@@ -305,7 +305,7 @@ async function detail(id,token){
  $$('[data-spot]').forEach((n,i)=>n.onclick=()=>{mode('mesh');mark(i);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(serial===token)active?.focus(i)}));if(innerWidth<850)$('#mesh').scrollIntoView({block:'center',behavior:'smooth'})})
  const el=$('.view')
  try{
- let handle=d.listing?await (await import('./showroom.mjs?v=20')).showroom(el,d,mark,()=>mark(-1)):await viewer(el,d,mark)
+ let handle=d.listing?await (await import('./showroom.mjs?v=21')).showroom(el,d,mark,()=>mark(-1)):await viewer(el,d,mark)
  if(serial!==token){handle?.dispose();return}
  active=handle;if(!d.listing)bar()
  if(d.specimen){
