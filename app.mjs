@@ -258,7 +258,7 @@ async function detail(id,token){
  <p class="desc">${esc(d.desc)}</p>
  ${points.length?`<div class="head rule"><h3>${one?'磨损示意':'成色细节'}</h3><span>点击定位 · ${points.length} 处</span></div>
  ${points.map((f,i)=>`<button class="entry" aria-pressed="false" data-spot="${i}"><b>${i+1}</b><span><strong>${esc(f.part||zone[f.zone])}</strong><small>${esc(f.text)}</small></span>${f.pic?'<img src="'+f.pic+'">':''}${ico('scan')}</button>`).join('')}
- <p class="fineprint">${one?'三处磨损为示意，特写由模型渲染。':'模型用于查看标注位置，实际成色请结合商品实拍与卖家说明判断。'}</p>`:''}
+ <p class="fineprint">${one?'三处磨损为示意，特写由模型渲染。':[8,11].includes(d.num)&&d.listing?'模型上的使用痕迹为示意，实际成色请向卖家核实。':'模型用于查看标注位置，实际成色请结合商品实拍与卖家说明判断。'}</p>`:''}
  <div class="flex actions"><button class="btn muted" id="star">${ico('heart')}<span></span></button><button class="btn yellow full" id="ask">${ico('message-circle')} 询问卖家</button></div></section></div>`
  icons()
  let chosen=-1
@@ -305,7 +305,7 @@ async function detail(id,token){
  $$('[data-spot]').forEach((n,i)=>n.onclick=()=>{mode('mesh');mark(i);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(serial===token)active?.focus(i)}));if(innerWidth<850)$('#mesh').scrollIntoView({block:'center',behavior:'smooth'})})
  const el=$('.view')
  try{
- let handle=d.listing?await (await import('./showroom.mjs?v=21')).showroom(el,d,mark,()=>mark(-1)):await viewer(el,d,mark)
+ let handle=d.listing?await (await import('./showroom.mjs?v=22')).showroom(el,d,mark,()=>mark(-1)):await viewer(el,d,mark)
  if(serial!==token){handle?.dispose();return}
  active=handle;if(!d.listing)bar()
  if(d.specimen){
